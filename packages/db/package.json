@@ -1,0 +1,29 @@
+{
+  "name": "@repo/db",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:baseline": "node scripts/mark-baseline-applied.mjs",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:import": "docker exec -i drizzle-postgres psql -U postgres -d nextfaster -v ON_ERROR_STOP=1 < ~/Downloads/data.sql",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "1.0.0-rc.6",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.4.1",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "1.0.0-rc.6",
+    "typescript": "7.0.2"
+  }
+}

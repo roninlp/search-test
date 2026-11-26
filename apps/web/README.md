@@ -20,6 +20,13 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Inter, a custom Google Font.
 
+## Search page
+
+`/search` streams results from the search API using Next.js 16 Cache Components
+(`use cache`, `cacheLife`, `cacheTag`). Set `SEARCH_API_URL` to point at the API
+(defaults to `http://localhost:4000`); for local development, start it with
+`pnpm --filter api dev`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

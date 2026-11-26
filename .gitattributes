@@ -1,0 +1,2 @@
+# Collapse drizzle-kit snapshot files in code review (they are generated)
+drizzle/*/snapshot.json linguist-generated=true
