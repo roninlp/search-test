@@ -1,5 +1,9 @@
 /**
- * Search API client and shared types for the web app.
+ * Shared, client-safe search domain types and URL helpers.
+ *
+ * This module must stay free of server-only imports (`next/cache`, the API
+ * client, `process.env` secrets) because both Server and Client Components
+ * import it. Data access lives in `./search-data.ts`.
  *
  * The API (apps/api) exposes `GET /search` with:
  *   q          free-text query (3-200 chars)
@@ -19,6 +23,8 @@ export const ENTITY_TYPES = [
 
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
+const ENTITY_TYPE_SET: ReadonlySet<string> = new Set(ENTITY_TYPES);
+
 export const SEARCH_TYPE_LABELS: Record<EntityType, string> = {
   collections: "Collections",
   categories: "Categories",
@@ -27,17 +33,19 @@ export const SEARCH_TYPE_LABELS: Record<EntityType, string> = {
   products: "Products",
 };
 
-/** Display order for grouped search results, top to bottom. */
+/** Entity types returned by the API, in the order they are displayed. */
 export const RESULT_TYPE_GROUPS = [
   { type: "category", label: "Categories" },
   { type: "subcategory", label: "Subcategories" },
   { type: "collection", label: "Collections" },
   { type: "subcollection", label: "Subcollections" },
   { type: "product", label: "Products" },
-] as const;
+] as const satisfies readonly { type: string; label: string }[];
+
+export type ResultType = (typeof RESULT_TYPE_GROUPS)[number]["type"];
 
 export interface SearchResultGroup {
-  type: string;
+  type: ResultType;
   label: string;
   results: SearchResult[];
 }
@@ -45,8 +53,11 @@ export interface SearchResultGroup {
 export const MIN_QUERY_LENGTH = 3;
 export const MAX_QUERY_LENGTH = 200;
 
+/** One page of hits; the API caps `limit` at 50. */
+export const SEARCH_RESULTS_LIMIT = 25;
+
 export interface SearchResult {
-  type: string;
+  type: ResultType;
   key: string;
   title: string;
   breadcrumb: string | null;
@@ -62,42 +73,60 @@ export interface SearchResponse {
   results: SearchResult[];
 }
 
-export interface SearchOptions {
-  q: string;
-  type?: EntityType;
-  limit?: number;
+export function isEntityType(value: unknown): value is EntityType {
+  return typeof value === "string" && ENTITY_TYPE_SET.has(value);
 }
 
-const API_URL = process.env.SEARCH_API_URL ?? "http://localhost:4000";
+const RESULT_TYPE_SET: ReadonlySet<string> = new Set(
+  RESULT_TYPE_GROUPS.map((group) => group.type),
+);
 
-export function isEntityType(value: unknown): value is EntityType {
-  return (
-    typeof value === "string" &&
-    (ENTITY_TYPES as readonly string[]).includes(value)
-  );
+export function isResultType(value: unknown): value is ResultType {
+  return typeof value === "string" && RESULT_TYPE_SET.has(value);
 }
 
 /** Group hits by entity type while preserving the display order. */
 export function groupSearchResults(
-  results: SearchResult[],
+  results: readonly SearchResult[],
 ): SearchResultGroup[] {
-  return RESULT_TYPE_GROUPS.map((group) => ({
-    type: group.type,
-    label: group.label,
-    results: results.filter((result) => result.type === group.type),
-  })).filter((group) => group.results.length > 0);
+  const byType = new Map<ResultType, SearchResult[]>();
+
+  for (const result of results) {
+    const bucket = byType.get(result.type);
+    if (bucket) {
+      bucket.push(result);
+    } else {
+      byType.set(result.type, [result]);
+    }
+  }
+
+  const groups: SearchResultGroup[] = [];
+  for (const { type, label } of RESULT_TYPE_GROUPS) {
+    const groupResults = byType.get(type);
+    if (groupResults?.length) {
+      groups.push({ type, label, results: groupResults });
+    }
+  }
+
+  return groups;
+}
+
+type SearchParamValue = string | string[] | undefined;
+
+function firstValue(value: SearchParamValue): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 /** Extract and validate the search page's URL params. */
 export function parseSearchParams(params: {
-  q?: string | string[];
-  type?: string | string[];
+  q?: SearchParamValue;
+  type?: SearchParamValue;
 }): { query: string; type?: EntityType } {
-  const query =
-    typeof params.q === "string"
-      ? params.q.trim().slice(0, MAX_QUERY_LENGTH)
-      : "";
-  const type = isEntityType(params.type) ? params.type : undefined;
+  const rawQuery = firstValue(params.q) ?? "";
+  const query = rawQuery.trim().slice(0, MAX_QUERY_LENGTH);
+  const rawType = firstValue(params.type);
+  const type = isEntityType(rawType) ? rawType : undefined;
+
   return { query, type };
 }
 
@@ -108,27 +137,4 @@ export function searchHref(query: string, type?: EntityType): string {
   if (type) params.set("type", type);
   const search = params.toString();
   return search ? `/search?${search}` : "/search";
-}
-
-/** Uncached fetch; call it from a cached scope (e.g. a `use cache` component). */
-export async function fetchSearchResults({
-  q,
-  type,
-  limit = 20,
-}: SearchOptions): Promise<SearchResponse> {
-  const params = new URLSearchParams({ q, limit: String(limit) });
-  if (type) params.set("type", type);
-
-  const response = await fetch(`${API_URL}/search?${params}`, {
-    headers: { accept: "application/json" },
-  });
-
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(
-      `Search API failed with ${response.status}${body ? `: ${body.slice(0, 200)}` : ""}`,
-    );
-  }
-
-  return (await response.json()) as SearchResponse;
 }

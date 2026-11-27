@@ -1,19 +1,33 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { parseSearchParams } from "../../lib/search";
-import { SearchFilters } from "./_components/search-filters";
-import { SearchInput } from "./_components/search-input";
-import { SearchResults } from "./_components/search-results";
+import { SearchFiltersSection } from "./_components/search-filters-section";
+import { SearchForm } from "./_components/search-form";
+import { SearchResultsSection } from "./_components/search-results-section";
+import {
+  SearchFiltersSkeleton,
+  SearchFormSkeleton,
+  SearchResultsSkeleton,
+} from "./_components/search-skeletons";
+import type { SearchParamsPromise } from "./_components/search-types";
 import styles from "./search.module.css";
 
 export const metadata: Metadata = {
   title: "Search",
   description:
     "Search collections, categories, subcategories, and products across the catalog.",
+  // Query permutations are low-value crawl targets; keep the result pages out
+  // of indexes while still letting crawlers follow links from them.
+  robots: { index: false, follow: true },
 };
 
-type SearchParamsPromise = PageProps<"/search">["searchParams"];
-
+/**
+ * Static shell and composition root for the search route.
+ *
+ * No runtime data is read here, so Partial Prefetching can ship this shell
+ * immediately. Each section reads `searchParams` (or calls `useSearchParams`)
+ * inside its own Suspense boundary, keeping URL-dependent work out of the
+ * prerendered shell.
+ */
 export default function SearchPage({
   searchParams,
 }: {
@@ -23,56 +37,18 @@ export default function SearchPage({
     <main className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>Search</h1>
-        <Suspense
-          fallback={<div className={styles.inputSkeleton} aria-hidden="true" />}
-        >
-          <SearchInput />
+        <Suspense fallback={<SearchFormSkeleton />}>
+          <SearchForm />
         </Suspense>
       </header>
 
-      <Suspense
-        fallback={<div className={styles.filtersSkeleton} aria-hidden="true" />}
-      >
+      <Suspense fallback={<SearchFiltersSkeleton />}>
         <SearchFiltersSection searchParams={searchParams} />
       </Suspense>
 
-      <Suspense fallback={<ResultsSkeleton />}>
+      <Suspense fallback={<SearchResultsSkeleton />}>
         <SearchResultsSection searchParams={searchParams} />
       </Suspense>
     </main>
-  );
-}
-
-// Runtime data (`searchParams`) is read here, at a Suspense boundary, and only
-// plain strings are passed into the cached <SearchResults /> component.
-async function SearchFiltersSection({
-  searchParams,
-}: {
-  searchParams: SearchParamsPromise;
-}) {
-  const { query, type } = parseSearchParams(await searchParams);
-  return <SearchFilters query={query} activeType={type} />;
-}
-
-async function SearchResultsSection({
-  searchParams,
-}: {
-  searchParams: SearchParamsPromise;
-}) {
-  const { query, type } = parseSearchParams(await searchParams);
-  return <SearchResults query={query} type={type} />;
-}
-
-function ResultsSkeleton() {
-  return (
-    <div
-      className={styles.resultsSkeleton}
-      role="status"
-      aria-label="Loading results"
-    >
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className={styles.skeleton} />
-      ))}
-    </div>
   );
 }

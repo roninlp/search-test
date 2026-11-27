@@ -1,9 +1,12 @@
-.page {
+.page,
+.error {
   --border: color-mix(in srgb, var(--foreground) 14%, transparent);
   --surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
   --muted: color-mix(in srgb, var(--foreground) 58%, transparent);
   --focus-ring: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
 
+.page {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -113,10 +116,14 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
 .filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.4rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -127,6 +134,21 @@
     background-color 150ms ease,
     border-color 150ms ease,
     color 150ms ease;
+}
+
+/* Always rendered, only its opacity changes, so navigation feedback never
+   shifts the surrounding pills. */
+.filterPending {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.filterPendingActive {
+  opacity: 0.6;
 }
 
 .filter:hover {
@@ -286,6 +308,80 @@
   text-align: center;
 }
 
+.emptyError {
+  border-style: solid;
+  border-color: color-mix(in srgb, #e5484d 45%, var(--border));
+}
+
+.emptyTitle {
+  color: var(--foreground);
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.emptyError .emptyTitle {
+  color: color-mix(in srgb, #e5484d 70%, var(--foreground));
+}
+
+.emptyDescription {
+  max-width: 34rem;
+  margin: 0.35rem auto 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.emptyAction {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.15rem;
+}
+
+.emptyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.emptyButton:hover {
+  opacity: 0.85;
+}
+
+.emptyButton:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--foreground) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* Skeleton groups mirror the real grouped layout instead of a flat stack. */
+.skeletonGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.skeletonGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.skeletonHeading {
+  width: 9rem;
+  height: 1.1rem;
+  margin-bottom: 0.35rem;
+  border-radius: 0.35rem;
+}
+
 .inputSkeleton {
   height: 3.45rem;
   border-radius: 999px;
@@ -310,7 +406,8 @@
 
 .inputSkeleton,
 .filtersSkeleton,
-.skeleton {
+.skeleton,
+.skeletonHeading {
   background: var(--surface);
   animation: pulse 1.4s ease-in-out infinite;
 }
@@ -327,13 +424,22 @@
   background: var(--surface);
 }
 
-.error h2 {
+.error h1 {
   font-size: 1.15rem;
 }
 
 .error p {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.errorDigest {
+  font-size: 0.75rem;
+}
+
+.errorDigest code {
+  font-family: var(--font-geist-mono), monospace;
+  overflow-wrap: anywhere;
 }
 
 .error button {
@@ -393,7 +499,12 @@
   .spinner,
   .inputSkeleton,
   .filtersSkeleton,
-  .skeleton {
+  .skeleton,
+  .skeletonHeading {
     animation: none;
+  }
+
+  .filterPending {
+    transition: none;
   }
 }
