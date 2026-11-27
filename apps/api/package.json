@@ -15,7 +15,7 @@
   "dependencies": {
     "@repo/db": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
-    "elysia": "^1.3.0"
+    "elysia": "rc"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
